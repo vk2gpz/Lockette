@@ -45,12 +45,20 @@ enable-debug: false
 # Debug output in the server log, from startup on (also: /lockette debug on <key>).
 #   resolve - names on signs tied to player UUIDs
 #   quick   - quick protect: clicks, sign placements and sign edits, and why a sign stays plain
+#   blocks  - on start and reload, every block that can be locked, by type
 debug-keys: []
 
 # Seconds before a locked door closes by itself (0 = never). [Timer:n] on a sign overrides it.
 default-door-timer: 0
 
-# More blocks that can be locked (names; old numeric ids are converted).
+# Chests, barrels, shulker boxes, furnaces, dispensers, droppers, hoppers and brewing stands can always be locked.
+# On recent server versions so can every other block with an inventory (crafters, lecterns, decorated pots,
+# shelves...), including ones added by later Minecraft versions.
+# More blocks that can be locked:
+#   a name            ENCHANTING_TABLE (old numeric ids are converted to names)
+#   a name pattern    '*_SHELF' (* matches anything; quote it)
+#   a block tag       '#wooden_shelves' (1.13+; quote it)
+# Names this server version does not have are ignored, so one list works on every version.
 custom-lockable-block-list:
   - ENCHANTING_TABLE
   - JUKEBOX
@@ -58,6 +66,17 @@ custom-lockable-block-list:
   - CHIPPED_ANVIL
   - DAMAGED_ANVIL
   - CRAFTER
+  - DECORATED_POT
+  - CHISELED_BOOKSHELF
+  - '*_SHELF'
+  - LECTERN
+  - CAMPFIRE
+  - SOUL_CAMPFIRE
+
+# Blocks that cannot be locked, even if built in or listed above; the same kinds of entries as above.
+# For example LECTERN, so anyone can read a lectern's book, or '*_SHELF'. Signs already on such blocks stay,
+# but no longer lock anything.
+excluded-lockable-block-list: []
 
 # Who is told about admin actions: [Everyone], [Operators], a [group] or a player name.
 broadcast-snoop-target: '[Everyone]'

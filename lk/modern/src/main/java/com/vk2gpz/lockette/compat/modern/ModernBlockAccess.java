@@ -7,11 +7,14 @@
 package com.vk2gpz.lockette.compat.modern;
 
 import com.vk2gpz.lockette.compat.BlockAccess;
+import com.vk2gpz.lockette.compat.BlockKind;
 import com.vk2gpz.lockette.store.SignStore;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
@@ -23,14 +26,20 @@ import org.bukkit.block.data.Openable;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.block.data.type.Chest;
 import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Gate;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.lang.reflect.Method;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * {@link BlockAccess} for 1.13+, with BlockData. Built against the 1.14 API; nothing here may need more than 1.13,
@@ -38,6 +47,28 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ModernBlockAccess implements BlockAccess {
 	private static final String PDC_STORE = "com.vk2gpz.lockette.compat.modern.PdcSignStore";
+	// newer than the 1.14 API this is built against, so looked up when present
+	private static final Class<?> HANGING_SIGN = findClass("org.bukkit.block.data.type.HangingSign"); // 1.20+
+	private static final Class<?> WALL_HANGING_SIGN = findClass("org.bukkit.block.data.type.WallHangingSign"); // 1.20+
+	private static final Method CREATE_BLOCK_STATE = findMethod(BlockData.class, "createBlockState"); // recent versions only
+
+	@Nullable
+	private static Class<?> findClass(String name) {
+		try {
+			return Class.forName(name);
+		} catch (Throwable e) {
+			return null;
+		}
+	}
+
+	@Nullable
+	private static Method findMethod(Class<?> type, String name) {
+		try {
+			return type.getMethod(name);
+		} catch (Throwable e) {
+			return null;
+		}
+	}
 	private static final boolean HAS_PDC = exists("org.bukkit.persistence.PersistentDataHolder") && exists("org.bukkit.block.TileState");
 
 	private static boolean exists(String name) {
@@ -195,7 +226,8 @@ public final class ModernBlockAccess implements BlockAccess {
 		for (BlockFace dir : new BlockFace[]{first, first.getOppositeFace()}) {
 			Block other = chest.getRelative(dir);
 			BlockData od = other.getBlockData();
-			if (other.getType() == chest.getType() && od instanceof Chest
+			// any two chests the game joined (e.g. copper chests of different oxidation), whatever their blocks
+			if (od instanceof Chest
 					&& ((Chest) od).getFacing() == c.getFacing() && ((Chest) od).getType() != Chest.Type.SINGLE
 					&& ((Chest) od).getType() != c.getType()) {
 				return other;
@@ -246,6 +278,65 @@ public final class ModernBlockAccess implements BlockAccess {
 		} catch (Throwable t) {
 			plugin.getLogger().warning("Could not keep owners in the signs' persistent data (" + t + ").");
 			return null;
+		}
+	}
+
+	/**
+	 * Judges a block by its data and its state, as the game defines them, so new woods, metals and containers are
+	 * recognized as they are added.
+	 */
+	@Nullable
+	@Override
+	public BlockKind getKind(@NotNull Material material) {
+		BlockData data = material.createBlockData();
+		if ((HANGING_SIGN != null && HANGING_SIGN.isInstance(data)) || (WALL_HANGING_SIGN != null && WALL_HANGING_SIGN.isInstance(data))) {
+			return BlockKind.HANGING_SIGN;
+		}
+		if (data instanceof WallSign) {
+			return BlockKind.WALL_SIGN;
+		}
+		if (data instanceof org.bukkit.block.data.type.Sign) {
+			return BlockKind.STANDING_SIGN;
+		}
+		if (data instanceof Door) {
+			return BlockKind.DOOR;
+		}
+		if (data instanceof TrapDoor) {
+			return BlockKind.TRAPDOOR;
+		}
+		if (data instanceof Gate) {
+			return BlockKind.FENCE_GATE;
+		}
+		if (data instanceof Chest) {
+			return BlockKind.CHEST;
+		}
+		if (CREATE_BLOCK_STATE == null) {
+			return null; // this version cannot make a block's state without placing it: the name decides
+		}
+		try {
+			Object state = CREATE_BLOCK_STATE.invoke(data);
+			return (state instanceof InventoryHolder) ? BlockKind.INVENTORY : BlockKind.OTHER;
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	@Nullable
+	@Override
+	@SuppressWarnings("deprecation")
+	public Set<Material> getTagged(@NotNull String tag) {
+		String text = tag.trim().toLowerCase(Locale.ROOT);
+		if (text.startsWith("#")) {
+			text = text.substring(1);
+		}
+		try {
+			int colon = text.indexOf(':');
+			NamespacedKey key = (colon < 0) ? NamespacedKey.minecraft(text)
+					: new NamespacedKey(text.substring(0, colon), text.substring(colon + 1));
+			Tag<Material> found = Bukkit.getTag(Tag.REGISTRY_BLOCKS, key, Material.class);
+			return (found == null) ? null : found.getValues();
+		} catch (Throwable e) {
+			return null; // not a valid tag name, or no tags on this version
 		}
 	}
 }

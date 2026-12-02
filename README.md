@@ -53,6 +53,24 @@ The adapter is chosen at runtime. Each name line of a Lockette sign is tied to t
 Nothing is kept in files. Old name-only signs (from servers without UUIDs) are tied to players' UUIDs when their
 chunk loads, or the first time a player of that name uses them.
 
+## Lockable blocks
+
+Lockette asks the server what each block is rather than relying on a list of names, so blocks added by later
+Minecraft versions are handled without an update:
+
+- **Doors, trapdoors, fence gates, signs and chests** are recognized from the block's own data (1.13+): every wood
+  and every copper variant, and any added later. Copper chests and doors of different oxidation, waxed or not,
+  still lock together as one double chest or double door.
+- **Every block with an inventory** can be locked on recent server versions (crafters, lecterns, decorated pots,
+  chiseled bookshelves, shelves...), including new ones.
+- On 1.8 – 1.12, and wherever the server cannot tell, the block's name decides.
+
+`custom-lockable-block-list` in `config.yml` adds more blocks. Entries can be names (`ENCHANTING_TABLE`),
+name patterns (`'*_SHELF'`) or block tags (`'#campfires'`, 1.13+). Entries this version does not have are ignored,
+so one list works on every version. `excluded-lockable-block-list` takes the same entries and does the opposite:
+those blocks cannot be locked at all, even when built in (e.g. `LECTERN`, so anyone can read a lectern's book).
+To list every block that can be locked, add `blocks` to `debug-keys`.
+
 ## Commands
 
 | Command | Permission |

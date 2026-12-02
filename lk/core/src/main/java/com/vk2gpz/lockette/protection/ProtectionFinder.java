@@ -164,11 +164,11 @@ public final class ProtectionFinder {
 	private void addDoorHolders(Block door, Set<Block> set) {
 		Material type = door.getType();
 		List<Block> column = addColumn(door, set);
-		// double doors: doors of the same kind right next to this one
+		// double doors: doors of the same kind (any copper oxidation) right next to this one
 		for (Block b : column) {
 			for (BlockFace face : SIDES) {
 				Block n = b.getRelative(face);
-				if (n.getType() == type && !set.contains(n)) {
+				if (materials().sameKind(n.getType(), type) && !set.contains(n)) {
 					addColumn(n, set);
 				}
 			}
@@ -183,12 +183,12 @@ public final class ProtectionFinder {
 	private List<Block> addColumn(Block door, Set<Block> set) {
 		Material type = door.getType();
 		Block bottom = door;
-		for (int i = 0; i < MAX_COLUMN && bottom.getRelative(BlockFace.DOWN).getType() == type; i++) {
+		for (int i = 0; i < MAX_COLUMN && materials().sameKind(bottom.getRelative(BlockFace.DOWN).getType(), type); i++) {
 			bottom = bottom.getRelative(BlockFace.DOWN);
 		}
 		List<Block> column = new ArrayList<>(2);
 		Block b = bottom;
-		for (int i = 0; i < MAX_COLUMN && b.getType() == type; i++) {
+		for (int i = 0; i < MAX_COLUMN && materials().sameKind(b.getType(), type); i++) {
 			column.add(b);
 			b = b.getRelative(BlockFace.UP);
 		}
@@ -283,7 +283,7 @@ public final class ProtectionFinder {
 		if (materials().isGate(type)) {
 			for (BlockFace dir : new BlockFace[]{BlockFace.UP, BlockFace.DOWN}) {
 				Block b = base.getRelative(dir);
-				for (int i = 0; i < MAX_COLUMN && b.getType() == type; i++) {
+				for (int i = 0; i < MAX_COLUMN && materials().sameKind(b.getType(), type); i++) {
 					list.add(b);
 					b = b.getRelative(dir);
 				}
@@ -291,7 +291,7 @@ public final class ProtectionFinder {
 		}
 		for (BlockFace face : SIDES) {
 			Block n = base.getRelative(face);
-			if (n.getType() == type && !access().isUpperHalf(n)) {
+			if (materials().sameKind(n.getType(), type) && !access().isUpperHalf(n)) {
 				Protection other = find(n);
 				if (other != null && other.isSameAs(protection)) {
 					list.add(n);

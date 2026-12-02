@@ -6,7 +6,9 @@
 //
 package com.vk2gpz.lockette;
 
+import com.vk2gpz.lockette.compat.Materials;
 import com.vk2gpz.lockette.hook.Groups;
+import com.vk2gpz.lockette.protection.LockType;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.jetbrains.annotations.NotNull;
@@ -14,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -124,7 +127,21 @@ public final class LocketteConfig {
 			}
 		}
 
-		lk.getMaterials().setCustom(loadCustomBlocks(config));
+		Set<Material> custom = loadBlockList(config, "custom-lockable-block-list");
+		Set<Material> excluded = loadBlockList(config, "excluded-lockable-block-list");
+		lk.getMaterials().setCustom(custom);
+		lk.getMaterials().setExcluded(excluded);
+		if (!custom.isEmpty()) {
+			lk.getLogger().info("Custom lockable blocks: " + custom);
+		}
+		if (!excluded.isEmpty()) {
+			lk.getLogger().info("Blocks that cannot be locked: " + excluded);
+		}
+		if (Lockette.isDebugged("blocks")) {
+			for (Map.Entry<LockType, Set<Material>> e : lk.getMaterials().getLockable().entrySet()) {
+				lk.getLogger().info("[blocks] " + e.getKey() + " (" + e.getValue().size() + "): " + e.getValue());
+			}
+		}
 
 		lk.getMessages().load(this.stringsFileName);
 		lk.setSignTags(lk.getMessages().createTags());
@@ -138,9 +155,13 @@ public final class LocketteConfig {
 		}
 	}
 
-	private Set<Material> loadCustomBlocks(FileConfiguration config) {
+	/**
+	 * Reads a list of blocks: names, name patterns ({@code *_SHELF}) and block tags ({@code #campfires}). Old
+	 * numeric block ids are replaced with names in the config, once.
+	 */
+	private Set<Material> loadBlockList(FileConfiguration config, String key) {
 		Set<Material> set = EnumSet.noneOf(Material.class);
-		List<?> list = config.getList("custom-lockable-block-list");
+		List<?> list = config.getList(key);
 		if (list == null) {
 			return set;
 		}
@@ -150,20 +171,32 @@ public final class LocketteConfig {
 			if (entry == null) {
 				continue;
 			}
+			String text = entry.toString().trim();
+			if (text.startsWith("#") || text.contains("*")) {
+				// a block tag (#wooden_shelves) or a name pattern (*_SHELF): whatever this version has of it
+				Set<Material> matched = text.startsWith("#") ? lockette().getBlockAccess().getTagged(text) : Materials.matchBlocks(text);
+				if (matched == null || matched.isEmpty()) {
+					lockette().getLogger().info(key + ": " + text + " matches no blocks on this server version, ignored.");
+				} else {
+					set.addAll(matched);
+				}
+				names.add(text);
+				continue;
+			}
 			Material m = MaterialNames.resolve(entry);
 			if (MaterialNames.isId(entry)) {
 				if (m == null) {
-					lockette().getLogger().warning("custom-lockable-block-list: unknown block id " + entry + " was removed.");
+					lockette().getLogger().warning(key + ": unknown block id " + entry + " was removed.");
 				} else {
 					names.add(m.name());
 				}
 				migrated = true;
 			} else {
-				names.add(entry.toString());
+				names.add(text);
 			}
 			if (m == null) {
 				if (!MaterialNames.isId(entry)) {
-					lockette().getLogger().info("custom-lockable-block-list: " + entry + " is not a block on this server version, ignored.");
+					lockette().getLogger().info(key + ": " + text + " is not a block on this server version, ignored.");
 				}
 			} else if (m.isBlock()) {
 				set.add(m);
@@ -171,12 +204,9 @@ public final class LocketteConfig {
 		}
 		if (migrated) {
 			// replace the numeric ids of older versions with names, once
-			config.set("custom-lockable-block-list", names);
+			config.set(key, names);
 			lockette().saveConfig();
-			lockette().getLogger().info("custom-lockable-block-list: block ids were replaced with names.");
-		}
-		if (!set.isEmpty()) {
-			lockette().getLogger().info("Custom lockable blocks: " + set);
+			lockette().getLogger().info(key + ": block ids were replaced with names.");
 		}
 		return set;
 	}

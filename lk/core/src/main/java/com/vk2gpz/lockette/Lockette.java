@@ -49,7 +49,7 @@ public class Lockette extends JavaPlugin {
 	/**
 	 * The debug keys that /lockette debug can turn on.
 	 */
-	public static final List<String> DEBUG_KEYS = Collections.unmodifiableList(Arrays.asList("resolve", "quick"));
+	public static final List<String> DEBUG_KEYS = Collections.unmodifiableList(Arrays.asList("resolve", "quick", "blocks"));
 	private static final Set<String> DEBUGGED = ConcurrentHashMap.newKeySet();
 
 	private static Lockette INSTANCE;
@@ -105,7 +105,8 @@ public class Lockette extends JavaPlugin {
 		getLogger().info("Using " + this.blockAccess.getName());
 
 		this.scheduler = TaskScheduler.create(this);
-		this.materials = new Materials();
+		this.materials = new Materials(this.blockAccess);
+		getLogger().info("Block kinds are read " + this.materials.getDescription());
 		// the owners' UUIDs are kept on the signs themselves
 		this.signStore = this.blockAccess.createSignStore(this); // 1.14+: persistent data
 		if (this.signStore == null) {

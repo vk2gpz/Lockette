@@ -8,6 +8,7 @@
 package com.vk2gpz.lockette.compat;
 
 import com.vk2gpz.lockette.store.SignStore;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -16,12 +17,15 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
+
 /**
  * Everything Lockette does with blocks that differs between Minecraft versions.
  * <p>
  * Two implementations: {@code compat.legacy.LegacyBlockAccess} (1.8 - 1.12, data values) and
  * {@code compat.modern.ModernBlockAccess} (1.13+, BlockData). Which kind of block something is
- * (sign, door, chest...) is decided by name in {@link Materials}, the same way on every version.
+ * (sign, door, chest...) is asked of the server through {@link #getKind} where it can tell, and otherwise decided
+ * by name in {@link Materials}.
  */
 public interface BlockAccess {
 	/**
@@ -92,4 +96,23 @@ public interface BlockAccess {
 	 */
 	@Nullable
 	SignStore createSignStore(@NotNull Plugin plugin);
+
+	/**
+	 * Asks the server what kind of block a material is. Called once for every material when Lockette starts.
+	 *
+	 * @return the kind, or null if this version cannot tell (then the material's name decides)
+	 */
+	@Nullable
+	default BlockKind getKind(@NotNull Material material) {
+		return null;
+	}
+
+	/**
+	 * @param tag a block tag, such as {@code minecraft:wooden_shelves} or {@code wooden_shelves}
+	 * @return the blocks in the tag, or null if there is no such tag or this version has no tags
+	 */
+	@Nullable
+	default Set<Material> getTagged(@NotNull String tag) {
+		return null;
+	}
 }
