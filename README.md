@@ -13,6 +13,15 @@ Folia support, and no third-party libraries.
 Existing `[Private]` / `[More Users]` signs, `config.yml` keys, strings files and permission nodes of the original
 Lockette keep working.
 
+---
+### Need a Minecraft server?
+[![10% off Minecraft server hosting at RealisticNode with code VK2GPZ](assets/realisticnode-banner.png)](https://realisticnode.com/vk2gpz)
+
+Get **10% off** at [RealisticNode](https://realisticnode.com/vk2gpz) with code **`VK2GPZ`**.
+<sub>Affiliate link: I may earn a commission at no extra cost to you, which helps support development.</sub>
+
+---
+
 ## Building
 
 ```
@@ -60,4 +69,4 @@ chunk loads, or the first time a player of that name uses them.
 
 Lockette was originally written by Acru Jovian and updated by ElgarL; this version is maintained by vk2gpz.
 Like the original, it is released under
-[The Non-Profit Open Software License version 3.0 (NPOSL-3.0)](http://www.opensource.org/licenses/NOSL3.0).
+[The Non-Profit Open Software License version 3.0 (NPOSL-3.0)](https://opensource.org/license/nposl-3.0).
