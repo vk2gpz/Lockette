@@ -1,0 +1,16 @@
+// The plugin itself. Built against the 1.8.8 API: everything version specific goes through
+// com.vk2gpz.lockette.compat.BlockAccess, which lk:legacy and lk:modern implement.
+dependencies {
+    compileOnly 'org.spigotmc:spigot-api:' + legacy_api_version
+    compileOnly(project(':lk:api'))
+}
+
+processResources {
+    with copySpec {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE // allow duplicates
+        from sourceSets.main.resources.srcDirs
+        filter { String line -> line.replace('${project.ext.mainClass}', project.ext.mainClass) }
+        filter { String line -> line.replace('${project.version}', project.version) }
+        filter { String line -> line.replace('${project.ext.packageName}', project.ext.packageName) }
+    }
+}

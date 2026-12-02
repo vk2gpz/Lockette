@@ -1,0 +1,4 @@
+// The public API other plugins compile against. Only Bukkit API that exists on 1.8.8.
+dependencies {
+    compileOnly 'org.spigotmc:spigot-api:' + legacy_api_version
+}

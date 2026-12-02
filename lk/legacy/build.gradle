@@ -1,0 +1,5 @@
+// BlockAccess for 1.8 - 1.12 (block ids and data values, MaterialData).
+dependencies {
+    compileOnly 'org.spigotmc:spigot-api:' + legacy_api_version
+    compileOnly(project(':lk:core'))
+}

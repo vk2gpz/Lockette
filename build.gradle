@@ -1,0 +1,118 @@
+plugins {
+    id 'java'
+    id 'maven-publish'
+    id 'xyz.jpenilla.run-paper' version '3.1.0'
+}
+
+defaultTasks 'clean', 'jar', 'publish'
+
+// skips projects/subprojects if they do not have src folder, except clean task.
+subprojects {
+    afterEvaluate { subproject ->
+        if (!file("${subproject.projectDir}/src").exists()) {
+            subproject.tasks.configureEach { task ->
+                if (task.name != 'clean') {
+                    task.onlyIf { false }
+                }
+            }
+        }
+    }
+}
+
+allprojects {
+    apply plugin: 'java'
+
+    project.group 'com.vk2gpz'
+    project.version '4.0.0'
+
+    project.ext {
+        mainClass = 'Lockette'
+        packageName = 'com.vk2gpz.lockette'
+
+        // Each subproject is built against the oldest API it has to run on, so that javac rejects anything
+        // that does not exist there:
+        //   lk:api, lk:core, lk:legacy -> 1.8.8 (Lockette runs on 1.8.8 - 26.x)
+        //   lk:modern                  -> 1.14.4 (the BlockData code path, used on 1.13+; PDC is looked up at runtime)
+        legacy_api_version = '1.8.8-R0.1-SNAPSHOT'
+        modern_api_version = '1.14.4-R0.1-SNAPSHOT'
+    }
+    java {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-Xlint:-options' // Java 8 target on a newer JDK
+    }
+    repositories {
+        mavenCentral()
+        mavenLocal()
+        maven {
+            url 'https://jitpack.io' // VaultAPI only
+            content { includeGroup 'com.github.MilkBowl' }
+        }
+        maven { url "https://hub.spigotmc.org/nexus/content/groups/public/" } // spigot repo
+    }
+
+    dependencies {
+        compileOnly 'org.jetbrains:annotations:+'
+        // VaultAPI's pom drags in a Bukkit API; keep it off the classpath so each subproject sees only its own.
+        compileOnly('com.github.MilkBowl:VaultAPI:1.7') { transitive = false }
+
+        testImplementation group: 'junit', name: 'junit', version: '4.12'
+    }
+}
+
+/**************** Plugin jar ****************/
+
+// The plugin jar (build/libs/Lockette-<version>.jar) is the classes and resources of all modules in one jar.
+// Lockette bundles no third-party libraries, so nothing needs to be shaded or relocated.
+def pluginModules = ['lk:api', 'lk:core', 'lk:legacy', 'lk:modern']
+
+jar {
+    archiveBaseName.set(project.name)
+    pluginModules.each { from(project(it).sourceSets.main.output) }
+}
+
+
+/******* run-paper (local test server) *********/
+// ./gradlew runServer  -> builds the plugin jar and runs Paper with it.
+// ./gradlew runServer -PmcVersion=1.8.8  -> the same on another Minecraft version (in run-1.8.8/).
+def testMcVersion = (findProperty('mcVersion') ?: '26.3').toString()
+// Paper 26.x requires Java 25+; 1.17 - 1.21.x run on Java 21; older ones need Java 8
+def testJavaVersion = { String v ->
+    def p = v.tokenize('.').collect { it as int }
+    if (p[0] >= 26) return 25
+    return (p[0] > 1 || p[1] >= 17) ? 21 : 8
+}(testMcVersion)
+
+tasks.named('runServer') {
+    minecraftVersion(testMcVersion)
+    if (testMcVersion != '26.3') {
+        runDirectory = file("run-${testMcVersion}")
+    }
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(testJavaVersion)
+    }
+    // Forward Gradle's TLS trust settings (e.g. from ~/.gradle/gradle.properties) to the server JVM,
+    // so Paper can download the Mojang server jar behind TLS-inspecting proxies.
+    ['javax.net.ssl.trustStore', 'javax.net.ssl.trustStorePassword'].each { p ->
+        def v = System.getProperty(p)
+        if (v) jvmArgs("-D${p}=${v}")
+    }
+}
+
+publishing {
+    repositories {
+        mavenLocal()
+    }
+
+    publications {
+        maven(MavenPublication) {
+            groupId group
+            artifactId project.name.toLowerCase()
+            version project.version
+            artifact jar
+        }
+    }
+}

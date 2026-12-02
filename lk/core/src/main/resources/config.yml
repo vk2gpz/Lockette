@@ -1,0 +1,68 @@
+# Lockette configuration. The keys are the same as in older Lockette versions.
+
+# Which kinds of messages players get.
+enable-messages-user: true
+enable-messages-owner: false
+enable-messages-admin: true
+enable-messages-error: true
+enable-messages-help: true
+
+# true: explosions never destroy containers, locked or not. false: only locked ones are spared.
+explosion-protection-all: true
+
+# true: locking needs the lockette.user.create.<type> permissions. false: everybody may lock.
+enable-permissions: false
+
+# Lock doors / trapdoors and fence gates. Lockette opens locked doors itself (iron ones too).
+enable-protection-doors: true
+enable-protection-trapdoors: true
+
+# Admin powers (with lockette.admin.snoop / bypass / break).
+allow-admin-snoop: false
+allow-admin-bypass: true
+allow-admin-break: true
+
+# Hoppers only move items between containers of the same owner.
+enable-hopper-blocking: true
+
+# Quick protect: a wall sign placed on something Lockette can lock (a container, the block above or below a
+# door, the block trapdoors hang on) becomes your [Private] sign right away, if it is not locked yet.
+# Players turn it off for themselves with /lockette quick. false turns it off for everybody.
+enable-quick-protect: true
+
+# Quick protect for players who have not chosen with /lockette quick [on|off].
+quick-protect-default: true
+
+# & color codes on signs.
+enable-color-tags: true
+
+# Ask region / claim plugins (WorldGuard, GriefPrevention, Towny...) before a block is locked.
+enable-build-check: true
+
+# Lets anyone edit Lockette signs. For testing only: NOT secure.
+enable-debug: false
+
+# Debug output in the server log, from startup on (also: /lockette debug on <key>).
+#   resolve - names on signs tied to player UUIDs
+#   quick   - quick protect: clicks, sign placements and sign edits, and why a sign stays plain
+debug-keys: []
+
+# Seconds before a locked door closes by itself (0 = never). [Timer:n] on a sign overrides it.
+default-door-timer: 0
+
+# More blocks that can be locked (names; old numeric ids are converted).
+custom-lockable-block-list:
+  - ENCHANTING_TABLE
+  - JUKEBOX
+  - ANVIL
+  - CHIPPED_ANVIL
+  - DAMAGED_ANVIL
+  - CRAFTER
+
+# Who is told about admin actions: [Everyone], [Operators], a [group] or a player name.
+broadcast-snoop-target: '[Everyone]'
+broadcast-break-target: '[Everyone]'
+broadcast-reload-target: '[Operators]'
+
+# strings-en.yml, strings-de.yml, strings-fr.yml, ... (in the plugin folder)
+strings-file-name: strings-en.yml

@@ -1,0 +1,13 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        mavenLocal()
+    }
+}
+
+rootProject.name = 'Lockette'
+include 'lk:api'
+include 'lk:core'
+include 'lk:legacy'
+include 'lk:modern'

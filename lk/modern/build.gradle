@@ -1,0 +1,6 @@
+// BlockAccess for 1.13+ (BlockData). Built against 1.14.4; the 1.14-only parts (PersistentDataContainer)
+// live in PdcSignStore, which is only loaded when the server has them.
+dependencies {
+    compileOnly 'org.spigotmc:spigot-api:' + modern_api_version
+    compileOnly(project(':lk:core'))
+}

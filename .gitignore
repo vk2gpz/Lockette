@@ -1,0 +1,61 @@
+# Compiled source #
+###################
+*.com
+*.class
+*.dll
+*.exe
+*.o
+*.so
+
+# Packages #
+############
+# it's better to unpack these files and commit the raw source
+# git has its own built in compression methods
+#*.7z
+*.dmg
+#*.gz
+*.iso
+#*.jar
+#*.rar
+#*.tar
+#*.zip
+
+# Logs and databases #
+######################
+*.log
+*.sql
+*.sqlite
+*og.txt
+
+# OS generated files #
+######################
+.DS_Store
+ehthumbs.db
+Icon?
+Thumbs.db
+
+# Backup files #
+################
+*~
+.*~
+*.cache
+
+# Maven's outcomes #
+####################
+target/*
+dependency-reduced-pom.xml
+
+# Gradle
+####################
+.gradle
+build
+out
+
+# run-paper test servers
+run/
+run-*/
+
+# IDE
+####################
+.idea
+*.iml
