@@ -23,7 +23,7 @@ allprojects {
     apply plugin: 'java'
 
     project.group 'com.vk2gpz'
-    project.version '4.0.0'
+    project.version '4.1.0'
 
     project.ext {
         mainClass = 'Lockette'
