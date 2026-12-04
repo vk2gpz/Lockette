@@ -1,0 +1,23 @@
+# Copy to <plugin repo>/.github/workflows/release-to-mc-plugins.yml
+# Needs the repository secret MC_PLUGINS_TOKEN (see tools/connect-plugin.sh).
+name: Release to mc-plugins
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to (re)publish, e.g. v1.2.3
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: vk2gpz/mc-plugins/.github/workflows/publish-plugin.yml@main
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+    secrets:
+      MC_PLUGINS_TOKEN: ${{ secrets.MC_PLUGINS_TOKEN }}
